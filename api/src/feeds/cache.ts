@@ -13,6 +13,8 @@ const RETRY_AFTER = 4 * 60;
 const EPSS_TTL = 12 * 3600;
 // the assembled feed is considered stale after this long without a rebuild
 const FEED_STALE_AFTER = 20 * 60;
+// an older threat level is left out rather than shown as the current one
+const PULSE_MAX_AGE = 24 * 3600;
 // how long an isolate serves its in memory copy before re reading d1
 const MEMORY_TTL_MS = 60_000;
 const LIMITS = { vuln: 160, news: 60, ransomware: 40 } as const;
@@ -170,7 +172,8 @@ async function assemble(db: D1Database, rows: Map<string, CacheRow>, now: number
 
   const items = [...vulns, ...latest(itemsOf("news"), LIMITS.news), ...latest(itemsOf("ransomware"), LIMITS.ransomware)]
     .sort((a, b) => b.date.localeCompare(a.date));
-  const pulse = parse<Pulse>(rows.get("src:isc")?.payload, {});
+  const pulseRow = rows.get("src:isc");
+  const pulse = pulseRow && now - pulseRow.fetched_at < PULSE_MAX_AGE ? parse<Pulse>(pulseRow.payload, {}) : {};
 
   const sources: SourceStatus[] = SOURCES.map((source) => {
     const row = rows.get(`src:${source.key}`);

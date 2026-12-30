@@ -5,7 +5,8 @@ import {
 } from "./text";
 import type { FeedItem, Pulse, Severity } from "./types";
 
-const USER_AGENT = "ThreatMatrix/2.0";
+// sans isc blocks clients that do not say who they are and how to reach them
+const USER_AGENT = "ThreatMatrix/2.0 (+https://threat.tetstack.dev; chat@tetstack.dev)";
 
 type Json = Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
 
