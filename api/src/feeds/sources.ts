@@ -310,7 +310,11 @@ async function fetchPulse(): Promise<Pulse> {
       .slice(0, 8);
     if (pulse.ports.length === 0) delete pulse.ports;
   }
-  if (!pulse.infocon && !pulse.ports) throw new Error("no usable data");
+  if (!pulse.infocon && !pulse.ports) {
+    // keep the real reason so the health check shows what went wrong
+    const reason = (r: PromiseSettledResult<unknown>) => (r.status === "rejected" ? String(r.reason?.message || r.reason) : "unexpected data");
+    throw new Error(`infocon: ${reason(infocon)}, ports: ${reason(ports)}`);
+  }
   return pulse;
 }
 
@@ -348,6 +352,8 @@ export interface SourceDef {
   label: string;
   // seconds before the source is fetched again
   ttl: number;
+  // seconds to wait after a failure when the default is too eager for the source
+  retryAfter?: number;
   // rough cpu weight
   cost: number;
   // items kept after merging with the previous fetch
@@ -362,5 +368,5 @@ export const SOURCES: SourceDef[] = [
   { key: "circl", label: "CIRCL", ttl: 30 * 60, cost: 2, keep: 50, fetch: fetchCircl },
   { key: "ghsa", label: "GitHub Advisories", ttl: 3600, cost: 2, keep: 50, fetch: fetchGhsa },
   { key: "ransomware", label: "ransomware.live", ttl: 3600, cost: 2, keep: 40, fetch: fetchRansomware },
-  { key: "isc", label: "SANS ISC", ttl: 3600, cost: 1, keep: 0, fetch: fetchPulse },
+  { key: "isc", label: "SANS ISC", ttl: 3600, retryAfter: 1800, cost: 1, keep: 0, fetch: fetchPulse },
 ];

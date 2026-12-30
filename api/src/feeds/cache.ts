@@ -78,7 +78,7 @@ export function pickDue(rows: Map<string, Pick<CacheRow, "fetched_at" | "attempt
     const row = rows.get(`src:${source.key}`);
     const fetchedAt = row?.fetched_at ?? 0;
     const attemptedAt = row?.attempted_at ?? 0;
-    const isDue = now - fetchedAt >= source.ttl && now - attemptedAt >= RETRY_AFTER;
+    const isDue = now - fetchedAt >= source.ttl && now - attemptedAt >= (source.retryAfter ?? RETRY_AFTER);
     return { source, order, overdue: (now - fetchedAt) / source.ttl, never: fetchedAt === 0, isDue };
   })
     .filter((entry) => entry.isDue)
