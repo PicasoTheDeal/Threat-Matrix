@@ -633,10 +633,6 @@
 }
 
 .footer strong { font-weight: 400; color: var(--ink); }
-.footer .infocon-green { color: var(--low); }
-.footer .infocon-yellow { color: var(--medium); }
-.footer .infocon-orange { color: var(--high); }
-.footer .infocon-red { color: var(--critical); }
 
 /* dialogs */
 

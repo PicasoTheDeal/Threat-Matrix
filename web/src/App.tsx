@@ -429,11 +429,7 @@ export default function App() {
       {feed && (
         <footer className="footer">
           <span className="footer-mark"><Logo size={22} /> Threat Matrix</span>
-          <span>
-            {feed.pulse.infocon && <>SANS ISC threat level: <strong className={`infocon-${feed.pulse.infocon}`}>{feed.pulse.infocon}</strong></>}
-            {feed.pulse.ports && feed.pulse.ports.length > 0 && <> / Most probed ports: {feed.pulse.ports.slice(0, 6).map((p) => p.port).join(" ")}</>}
-          </span>
-          <span>Data: CISA KEV, NVD, CIRCL, GitHub Advisories, FIRST EPSS, ransomware.live, SANS ISC, public news feeds</span>
+          <span>Data: CISA KEV, NVD, CIRCL, GitHub Advisories, FIRST EPSS, ransomware.live, public news feeds</span>
         </footer>
       )}
 

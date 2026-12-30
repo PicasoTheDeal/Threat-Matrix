@@ -1,7 +1,7 @@
 import type { Env } from "../env";
 import { sha256Hex } from "../crypto";
 import { SOURCES, fetchEpss, type EpssScores, type SourceDef } from "./sources";
-import type { FeedItem, Link, Pulse, SourceStatus } from "./types";
+import type { FeedItem, Link, SourceStatus } from "./types";
 
 const FEED_KEY = "feed";
 const EPSS_KEY = "epss";
@@ -13,8 +13,6 @@ const RETRY_AFTER = 4 * 60;
 const EPSS_TTL = 12 * 3600;
 // the assembled feed is considered stale after this long without a rebuild
 const FEED_STALE_AFTER = 20 * 60;
-// an older threat level is left out rather than shown as the current one
-const PULSE_MAX_AGE = 24 * 3600;
 // how long an isolate serves its in memory copy before re reading d1
 const MEMORY_TTL_MS = 60_000;
 const LIMITS = { vuln: 160, news: 60, ransomware: 40 } as const;
@@ -78,7 +76,7 @@ export function pickDue(rows: Map<string, Pick<CacheRow, "fetched_at" | "attempt
     const row = rows.get(`src:${source.key}`);
     const fetchedAt = row?.fetched_at ?? 0;
     const attemptedAt = row?.attempted_at ?? 0;
-    const isDue = now - fetchedAt >= source.ttl && now - attemptedAt >= (source.retryAfter ?? RETRY_AFTER);
+    const isDue = now - fetchedAt >= source.ttl && now - attemptedAt >= RETRY_AFTER;
     return { source, order, overdue: (now - fetchedAt) / source.ttl, never: fetchedAt === 0, isDue };
   })
     .filter((entry) => entry.isDue)
@@ -172,8 +170,6 @@ async function assemble(db: D1Database, rows: Map<string, CacheRow>, now: number
 
   const items = [...vulns, ...latest(itemsOf("news"), LIMITS.news), ...latest(itemsOf("ransomware"), LIMITS.ransomware)]
     .sort((a, b) => b.date.localeCompare(a.date));
-  const pulseRow = rows.get("src:isc");
-  const pulse = pulseRow && now - pulseRow.fetched_at < PULSE_MAX_AGE ? parse<Pulse>(pulseRow.payload, {}) : {};
 
   const sources: SourceStatus[] = SOURCES.map((source) => {
     const row = rows.get(`src:${source.key}`);
@@ -182,13 +178,14 @@ async function assemble(db: D1Database, rows: Map<string, CacheRow>, now: number
       label: source.label,
       ok: !!row && row.ok === 1 && row.fetched_at > 0,
       fetchedAt: row?.fetched_at ?? 0,
-      count: source.key === "isc" ? 0 : itemsOf(source.key).length,
+      count: itemsOf(source.key).length,
     };
   });
   const pending = sources.filter((s) => s.fetchedAt === 0 && !rows.get(`src:${s.key}`)?.attempted_at).length;
 
   // the version only changes when content does so unchanged feeds answer conditional requests with 304
-  const content = JSON.stringify({ items, pulse });
+  // pulse is always empty now and only stays so pages opened before the change keep working
+  const content = JSON.stringify({ items, pulse: {} });
   const version = (await sha256Hex(content)).slice(0, 20);
   const body = `{"version":"${version}","generatedAt":${now},"pending":${pending},"sources":${JSON.stringify(sources)},${content.slice(1)}`;
   await saveRow(db, FEED_KEY, body, now).run();
@@ -214,14 +211,9 @@ export async function refreshFeed(env: Env, db: D1Database, budget = REFRESH_BUD
       rows.set(key, { key, payload: previous?.payload ?? "", fetched_at: previous?.fetched_at ?? 0, attempted_at: now, ok: 0 });
       return;
     }
-    let payload: string;
-    if (Array.isArray(result.value)) {
-      const earlier = parse<{ items?: FeedItem[] }>(previous?.payload, {}).items ?? [];
-      const seen = new Set(result.value.map((item) => item.id));
-      payload = JSON.stringify({ items: latest([...result.value, ...earlier.filter((item) => !seen.has(item.id))], source.keep) });
-    } else {
-      payload = JSON.stringify(result.value);
-    }
+    const earlier = parse<{ items?: FeedItem[] }>(previous?.payload, {}).items ?? [];
+    const seen = new Set(result.value.map((item) => item.id));
+    const payload = JSON.stringify({ items: latest([...result.value, ...earlier.filter((item) => !seen.has(item.id))], source.keep) });
     writes.push(saveRow(db, key, payload, now));
     rows.set(key, { key, payload, fetched_at: now, attempted_at: now, ok: 1 });
   });

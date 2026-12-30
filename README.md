@@ -25,7 +25,6 @@ Additionally, while the app aggregates data from major security outlets, some ad
 | FIRST EPSS | Probability that each CVE will be exploited in the next 30 days | No |
 | Security news | The Hacker News, BleepingComputer, Krebs on Security, CISA advisories, SANS ISC diary (RSS) | No |
 | ransomware.live | Recent ransomware victim claims | No |
-| SANS ISC | Internet threat level and most-probed ports | No |
 
 Records describing the same CVE are merged into a single item that lists every source.
 

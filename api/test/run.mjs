@@ -136,11 +136,6 @@ await test("ransomware entries never link to leak sites", async () => {
   assert.ok(rw.find((r) => r.title === "Legacy Shape Ltd").url.endsWith("/group/akira"));
 });
 
-await test("SANS ISC pulse is included", async () => {
-  assert.equal(feed.pulse.infocon, "green");
-  assert.deepEqual(feed.pulse.ports[0], { port: 23, records: 91234 });
-});
-
 await test("feed requests are served from cache: no upstream calls, ETag gives 304", async () => {
   upstreamCalls.length = 0;
   const a = await call("GET", "/api/feed");

@@ -30,8 +30,6 @@ export const fixtures = {
     { victim: "Example Hospital Group", group: "lockbit3", discovered: iso(90).replace("T", " ").replace("Z", ""), country: "US", activity: "Healthcare", url: "https://www.ransomware.live/id/RXhhbXBsZQ==", claim_url: "http://abcdefonionaddress.onion/post/1" },
     { post_title: "Legacy Shape Ltd", group_name: "akira", discovered: iso(500), country: "GB", activity: "Not Found", url: "http://evil.onion/leak" },
   ],
-  "isc.sans.edu/api/infocon": { status: "green" },
-  "isc.sans.edu/api/topports": { 0: { rank: 1, targetport: 23, records: 91234, targets: 10, sources: 20 }, 1: { rank: 2, targetport: 22, records: 50000 }, limit: 8, date: day(0) },
   "api.first.org": { status: "OK", data: [{ cve: "CVE-2026-1111", epss: "0.942310000", percentile: "0.999120000", date: day(0) }] },
 };
 

@@ -3,9 +3,9 @@ import { parseFeed } from "./rss";
 import {
   clean, safeUrl, severityFromLabel, severityFromScore, shortHash, stripMarkdown, toIso, uniqueTags,
 } from "./text";
-import type { FeedItem, Pulse, Severity } from "./types";
+import type { FeedItem, Severity } from "./types";
 
-// sans isc blocks clients that do not say who they are and how to reach them
+// some sources block clients that do not say who they are and how to reach them
 const USER_AGENT = "ThreatMatrix/2.0 (+https://threat.tetstack.dev; chat@tetstack.dev)";
 
 type Json = Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
@@ -290,34 +290,6 @@ async function fetchRansomware(): Promise<FeedItem[]> {
   return items.sort((a, b) => b.date.localeCompare(a.date));
 }
 
-// sans internet storm center
-
-async function fetchPulse(): Promise<Pulse> {
-  const [infocon, ports] = await Promise.allSettled([
-    getJson("https://isc.sans.edu/api/infocon?json"),
-    getJson("https://isc.sans.edu/api/topports/records/8?json"),
-  ]);
-  const pulse: Pulse = {};
-  if (infocon.status === "fulfilled") {
-    const level = String(infocon.value?.status ?? "").toLowerCase();
-    if (["green", "yellow", "orange", "red"].includes(level)) pulse.infocon = level;
-  }
-  if (ports.status === "fulfilled" && ports.value && typeof ports.value === "object") {
-    const rows = (Array.isArray(ports.value) ? ports.value : Object.values(ports.value)) as Json[];
-    pulse.ports = rows
-      .map((row) => ({ port: Number(row?.targetport), records: Number(row?.records) }))
-      .filter((row) => Number.isInteger(row.port) && row.port > 0 && row.port < 65536 && Number.isFinite(row.records))
-      .slice(0, 8);
-    if (pulse.ports.length === 0) delete pulse.ports;
-  }
-  if (!pulse.infocon && !pulse.ports) {
-    // keep the real reason so the health check shows what went wrong
-    const reason = (r: PromiseSettledResult<unknown>) => (r.status === "rejected" ? String(r.reason?.message || r.reason) : "unexpected data");
-    throw new Error(`infocon: ${reason(infocon)}, ports: ${reason(ports)}`);
-  }
-  return pulse;
-}
-
 // epss
 
 export type EpssScores = Record<string, [number, number]>;
@@ -352,13 +324,11 @@ export interface SourceDef {
   label: string;
   // seconds before the source is fetched again
   ttl: number;
-  // seconds to wait after a failure when the default is too eager for the source
-  retryAfter?: number;
   // rough cpu weight
   cost: number;
   // items kept after merging with the previous fetch
   keep: number;
-  fetch(env: Env): Promise<FeedItem[] | Pulse>;
+  fetch(env: Env): Promise<FeedItem[]>;
 }
 
 export const SOURCES: SourceDef[] = [
@@ -368,5 +338,4 @@ export const SOURCES: SourceDef[] = [
   { key: "circl", label: "CIRCL", ttl: 30 * 60, cost: 2, keep: 50, fetch: fetchCircl },
   { key: "ghsa", label: "GitHub Advisories", ttl: 3600, cost: 2, keep: 50, fetch: fetchGhsa },
   { key: "ransomware", label: "ransomware.live", ttl: 3600, cost: 2, keep: 40, fetch: fetchRansomware },
-  { key: "isc", label: "SANS ISC", ttl: 3600, retryAfter: 1800, cost: 1, keep: 0, fetch: fetchPulse },
 ];

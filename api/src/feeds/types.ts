@@ -31,12 +31,6 @@ export interface FeedItem {
   links?: Link[];
 }
 
-export interface Pulse {
-  // sans internet storm center threat level green yellow orange or red
-  infocon?: string;
-  ports?: { port: number; records: number }[];
-}
-
 export interface SourceStatus {
   key: string;
   label: string;

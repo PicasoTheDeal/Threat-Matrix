@@ -28,18 +28,12 @@ export interface SourceStatus {
   count: number;
 }
 
-export interface Pulse {
-  infocon?: string;
-  ports?: { port: number; records: number }[];
-}
-
 export interface Feed {
   version: string;
   generatedAt: number;
   pending: number;
   sources: SourceStatus[];
   items: FeedItem[];
-  pulse: Pulse;
 }
 
 export interface Comment {
